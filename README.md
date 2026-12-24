@@ -6,7 +6,7 @@ It's free, with no license key, no account and no usage tracking. It runs on Win
 
 ## Use it with OBS
 
-1. Open AntiSnipe and click **Start console**.
+1. [Download the installer](https://github.com/AntiSnipe/AntiSnipe/releases/latest), run it, then open AntiSnipe and click **Start console**.
 2. In OBS, go to **Settings → Stream** and set **Service** to **Custom**.
 3. Set **Server** to `rtmp://127.0.0.1:1936/live`.
 4. Enter your usual Twitch stream key and start streaming.
