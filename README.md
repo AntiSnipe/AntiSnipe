@@ -70,7 +70,7 @@ Other tools on the same PC can control the delay at `http://127.0.0.1:3737`:
 
 ## Contributing
 
-AntiSnipe is no longer a business, but anyone is welcome to keep it going. Feel free to fork it, open a pull request, or make your own updates.
+AntiSnipe is free and open to everyone. Feel free to fork it, open a pull request, or make your own updates.
 
 ## License
 
