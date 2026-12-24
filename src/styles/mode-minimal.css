@@ -1,0 +1,183 @@
+/* ─── Mode: Minimal Mono ─────────────────────────────────────────────
+   Borderless, dense, near-zero chrome. Lives by typography and spacing
+   alone. "Get out of my way" mode.
+*/
+
+body[data-mode="minimal"] {
+  --shadow-sm:    none;
+  --shadow:       none;
+  --shadow-lg:    none;
+  --shadow-card:  none;
+  --shadow-btn:   none;
+  --shadow-press: none;
+  --shadow-hover: none;
+  --border-w: 0px;
+  --border-style: solid;
+  --border-color: transparent;
+  --card-padding: 14px;
+  --hover-lift: 0px;
+  --press-drop: 0px;
+  --font-display: "JetBrains Mono", "SF Mono", Menlo, Consolas, monospace;
+}
+
+/* Title bar — subtle 1px line, no accent. */
+body[data-mode="minimal"] .title-bar {
+  border-bottom: 1px solid color-mix(in srgb, var(--text) 8%, transparent);
+}
+
+/* Quiet, non-decorative title-bar buttons. Cream-on-text contrast is
+   handled by the inline rule; this just keeps the styling minimal-flavored
+   (rounded, sans, less aggressive hover). Opacity 0.75 stays readable. */
+body[data-mode="minimal"] .win-btn {
+  border-radius: 4px;
+  font-family: var(--font-display);
+  opacity: 0.75;
+}
+body[data-mode="minimal"] .win-btn:hover {
+  background: color-mix(in srgb, var(--cream) 10%, transparent);
+  opacity: 1;
+}
+
+/* Headlines: tight mono. */
+body[data-mode="minimal"] h1,
+body[data-mode="minimal"] h2,
+body[data-mode="minimal"] .buffer-state,
+body[data-mode="minimal"] .armed-value {
+  font-family: var(--font-display);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+body[data-mode="minimal"] h1 {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+/* Cards — borderless, separator via subtle background tint. */
+body[data-mode="minimal"] .card {
+  background: color-mix(in srgb, var(--text) 3%, var(--bg));
+  border: none;
+  border-radius: max(var(--radius), 4px);
+}
+
+body[data-mode="minimal"] .buffer-card {
+  border: none;
+  background: color-mix(in srgb, var(--text) 4%, var(--bg));
+}
+
+/* Buttons — text-only by default; hover reveals subtle background. */
+body[data-mode="minimal"] .btn {
+  background: transparent;
+  border: none;
+  color: var(--text);
+  font-family: var(--font-display);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  padding: 8px 12px;
+  border-radius: max(var(--radius), 4px);
+  text-transform: none;
+  font-size: 12px;
+}
+body[data-mode="minimal"] .btn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+  transform: none;
+}
+body[data-mode="minimal"] .btn:active:not(:disabled) {
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+  transform: none;
+}
+
+body[data-mode="minimal"] .btn.primary {
+  background: var(--text);
+  color: var(--bg);
+  font-weight: 600;
+}
+body[data-mode="minimal"] .btn.primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--text) 90%, var(--accent));
+  filter: none;
+}
+
+body[data-mode="minimal"] .btn.ghost {
+  background: transparent;
+}
+
+/* Status badge — borderless, just text + dot. */
+body[data-mode="minimal"] .status-badge {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  font-family: var(--font-display);
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: lowercase;
+  font-size: 11px;
+  padding: 4px 0;
+  color: var(--text-muted);
+}
+body[data-mode="minimal"] .status-badge.running {
+  background: transparent;
+  color: var(--success);
+}
+
+/* Inputs — bottom rule only, no box. */
+body[data-mode="minimal"] input {
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid color-mix(in srgb, var(--text) 16%, transparent);
+  border-radius: 0;
+  font-family: var(--font-display);
+  letter-spacing: 0;
+  padding: 9px 4px;
+}
+body[data-mode="minimal"] input:focus {
+  background: transparent;
+  border-bottom-color: var(--accent);
+  box-shadow: 0 1px 0 0 var(--accent);
+}
+
+/* Modals — borderless surface, tiny shadow only for elevation cue. */
+body[data-mode="minimal"] .modal-overlay {
+  background: color-mix(in srgb, var(--text) 35%, transparent);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+body[data-mode="minimal"] .modal-content {
+  background: var(--bg);
+  border: none;
+  border-radius: 8px;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.18);
+}
+
+/* Preset chips — text-only with underline-on-hover. */
+body[data-mode="minimal"] .preset-chip {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  font-family: var(--font-display);
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 500;
+  font-size: 12px;
+  padding: 4px 8px;
+  border-radius: 4px;
+}
+body[data-mode="minimal"] .preset-chip:hover {
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  color: var(--accent);
+  border-color: transparent;
+  transform: none;
+  box-shadow: none;
+}
+
+/* Destinations — borderless rows separated by spacing. */
+body[data-mode="minimal"] .dest-row {
+  background: color-mix(in srgb, var(--text) 3%, var(--bg));
+  border: none;
+  border-radius: 6px;
+  box-shadow: none;
+}
+
+/* Tighter row gaps in main content. */
+body[data-mode="minimal"] .main-content {
+  gap: 10px;
+}

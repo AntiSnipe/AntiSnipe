@@ -1,0 +1,54 @@
+[package]
+name = "antisnipe"
+version = "2.7.7"
+description = "AntiSnipe - OBS Live Delay Controller"
+authors = ["AntiParty"]
+license = "MIT"
+repository = "https://github.com/AntiSnipe/AntiSnipe"
+edition = "2021"
+rust-version = "1.77.2"
+
+[[bin]]
+name = "antisnipe"
+path = "src/main.rs"
+
+[profile.release]
+opt-level      = 3        # maximum optimization — harder to decompile
+lto            = true     # link-time optimization — better inlining & dead-code removal
+codegen-units  = 1        # single codegen unit improves LTO
+strip          = true     # remove ALL debug symbols from the binary
+panic          = "abort"  # no unwinding tables; smaller binary
+
+[build-dependencies]
+# Bumped from "2" to explicit "2.5" — matches tauri main crate version
+tauri-build = { version = "2.5", features = [] }
+
+[dependencies]
+# ── Tauri core (bumped from "2" to explicit "2.5") ──────────────────────
+tauri                        = { version = "2.5", features = ["tray-icon", "image-png"] }
+tauri-plugin-single-instance = "2.2"
+tauri-plugin-dialog = "2"
+tauri-plugin-clipboard-manager = "2"
+
+# Async runtime
+tokio   = { version = "1", features = ["full"] }
+futures = "0.3"
+
+# HTTP server (control API)
+axum       = "0.7"
+tower-http = { version = "0.5", features = ["cors"] }
+
+# RTMP ingest
+rml_rtmp = "0.8"
+
+# Data / serialisation
+bytes      = "1"
+serde      = { version = "1", features = ["derive"] }
+serde_json = "1"
+uuid       = { version = "1", features = ["v4"] }
+
+# Utilities
+chrono       = { version = "0.4", features = ["serde"] }
+tokio-stream = { version = "0.1", features = ["sync"] }
+anyhow       = "1"
+base64       = "0.22"

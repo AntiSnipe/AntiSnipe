@@ -1,0 +1,68 @@
+{
+  "schemaVersion": 2,
+  "presets": [
+    {
+      "id": "studio-light",
+      "name": "Light",
+      "description": "Clean white console",
+      "mode": "flat",
+      "colors": {
+        "bg": "#F3F3F1",
+        "surface": "#FFFFFF",
+        "surfaceDeep": "#E8E8E5",
+        "text": "#171817",
+        "textMid": "#3F4240",
+        "textMuted": "#747875",
+        "accent": "#202220",
+        "accentDark": "#090A09",
+        "success": "#4E6655",
+        "warning": "#8B6A39",
+        "danger": "#9B4D49"
+      },
+      "font": "Inter",
+      "radius": 10
+    },
+    {
+      "id": "studio-gray",
+      "name": "Gray",
+      "description": "Soft neutral workspace",
+      "mode": "flat",
+      "colors": {
+        "bg": "#D9DAD8",
+        "surface": "#F0F1EF",
+        "surfaceDeep": "#C9CBC8",
+        "text": "#181A19",
+        "textMid": "#414542",
+        "textMuted": "#6F746F",
+        "accent": "#292D2A",
+        "accentDark": "#111311",
+        "success": "#4E6655",
+        "warning": "#826539",
+        "danger": "#954D49"
+      },
+      "font": "Inter",
+      "radius": 10
+    },
+    {
+      "id": "studio-dark",
+      "name": "Dark",
+      "description": "Low-glare black console",
+      "mode": "flat",
+      "colors": {
+        "bg": "#111211",
+        "surface": "#1B1D1B",
+        "surfaceDeep": "#272A27",
+        "text": "#F2F3F0",
+        "textMid": "#CFD2CD",
+        "textMuted": "#929790",
+        "accent": "#F0F2ED",
+        "accentDark": "#D9DDD6",
+        "success": "#87A08C",
+        "warning": "#B59A6D",
+        "danger": "#C27A74"
+      },
+      "font": "Inter",
+      "radius": 10
+    }
+  ]
+}

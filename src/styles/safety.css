@@ -1,0 +1,88 @@
+/* ─── safety.css ─────────────────────────────────────────────────────
+   Always-recoverable escape hatch. Loaded LAST so its !important rules
+   override any theme. Goal: even if a malicious or broken theme paints
+   everything invisible, the user can always:
+
+     1. See the title-bar gear (#titleBarSettings) to open Appearance,
+     2. See the close button to exit,
+     3. Trigger Ctrl+Shift+R (handled in renderer.js) to reset to default,
+     4. If applyTheme() throws on startup, the body gets `theme-broken`
+        class and a high-contrast "RESET THEME" button appears top-right.
+
+   These rules are intentionally ugly. They're not for daily UX —
+   they're the airbag.
+*/
+
+/* Title-bar buttons during BROKEN-THEME state only.
+   In normal use the regular CSS cascade governs win-btn styling so each
+   theme can express its own look. The yellow-on-black emergency styling
+   below ONLY activates when JS has set body.theme-broken (i.e. applyTheme
+   threw on startup or a recovery path was triggered).
+
+   Earlier this rule used `body:not(.theme-broken) ... { color: revert !important; }`
+   to undo the broken-state styling during normal use — but `revert` reverts
+   to the user-agent default (system black/canvastext), which then beat the
+   `.win-btn { color: var(--cream); }` rule and made buttons invisible on
+   dark title bars in many themes. The fix: only style in the broken state. */
+body.theme-broken .title-bar #minBtn,
+body.theme-broken .title-bar #closeBtn {
+  color: #FFD400 !important;
+  background: rgba(0, 0, 0, 0.55) !important;
+  outline: 1px solid #FFD400 !important;
+  outline-offset: -1px !important;
+  min-width: 22px !important;
+  min-height: 18px !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+}
+body.theme-broken .title-bar #closeBtn:hover {
+  background: #B83232 !important;
+  color: #FFFFFF !important;
+}
+
+/* When the body has .theme-broken, surface a permanent reset button
+   in the corner. Hardcoded high-contrast yellow-on-black. */
+body.theme-broken::before {
+  content: "⚠ Theme broken — press Ctrl+Shift+R to reset";
+  position: fixed !important;
+  top: 8px !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+  z-index: 999999 !important;
+  background: #FFD400 !important;
+  color: #000 !important;
+  font-family: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  padding: 6px 12px !important;
+  border: 2px solid #000 !important;
+  border-radius: 0 !important;
+  letter-spacing: 0.04em !important;
+  text-transform: none !important;
+  pointer-events: none !important;
+  box-shadow: 3px 3px 0 #000 !important;
+}
+
+/* Always-visible recovery affordance: a fixed reset button that
+   appears whenever .theme-broken is set. */
+body.theme-broken #themeRecoveryBtn {
+  position: fixed !important;
+  top: 36px !important;
+  right: 8px !important;
+  z-index: 999999 !important;
+  display: block !important;
+  background: #000 !important;
+  color: #FFD400 !important;
+  border: 2px solid #FFD400 !important;
+  border-radius: 0 !important;
+  font-family: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace !important;
+  font-size: 10px !important;
+  font-weight: 700 !important;
+  padding: 6px 10px !important;
+  letter-spacing: 0.08em !important;
+  text-transform: uppercase !important;
+  cursor: pointer !important;
+  box-shadow: 3px 3px 0 #FFD400 !important;
+}
+body:not(.theme-broken) #themeRecoveryBtn { display: none !important; }

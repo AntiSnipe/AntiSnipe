@@ -1,0 +1,1250 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AntiSnipe</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Roboto+Slab:wght@400;600;700;900&family=Inter:wght@400;500;600;700;800;900&family=Space+Mono:wght@400;700&family=JetBrains+Mono:wght@400;500;700&display=swap"
+      rel="stylesheet"
+    />
+    <!-- Neutral presets share one restrained structural mode. -->
+    <link rel="stylesheet" href="styles/mode-flat.css" />
+    <!-- safety.css MUST be last — uses !important to keep escape hatch reachable. -->
+    <link rel="stylesheet" href="styles/safety.css" />
+    <style>
+      :root {
+        /* ─── Semantic colors (v2 schema) ─────────────────────────── */
+        --bg: #F3F3F1;
+        --surface: #FFFFFF;
+        --surface-deep: #E8E8E5;
+        --text: #171817;
+        --text-mid: #3F4240;
+        --text-muted: #747875;
+        --accent: #202220;
+        --accent-dark: #090A09;
+        --success: #4E6655;
+        --warning: #8B6A39;
+        --danger: #9B4D49;
+
+        /* ─── Legacy aliases (v1 -> v2 bridge; kept so existing rules
+             keep rendering. Theme-apply sets these from semantic vars). */
+        --brown: var(--text);
+        --brown-mid: var(--text-mid);
+        --brown-light: var(--text-muted);
+        --tan: var(--text-muted);
+        --cream: #FFFFFF;
+        --card-bg: var(--surface);
+        --card-border: rgba(44, 26, 14, 0.18);
+        --muted: var(--text-muted);
+
+        /* ─── Decorative tokens (overridden per body[data-mode]) ──── */
+        --shadow-sm:   2px 2px 0 var(--text);
+        --shadow:      4px 4px 0 var(--text);
+        --shadow-lg:   6px 6px 0 var(--text);
+        --shadow-card: 3px 3px 0 var(--text);
+        --shadow-btn:  2px 2px 0 var(--text);
+        --shadow-press: 1px 1px 0 var(--text);
+        --shadow-hover: 3px 3px 0 var(--text);
+        --border-w: 2px;
+        --border-style: solid;
+        --border-color: var(--text);
+        --card-padding: 18px;
+        --surface-bg: var(--surface);
+        --surface-deep-bg: var(--surface-deep);
+        --hover-lift: -1px;
+        --press-drop: 1px;
+
+        --font: "Roboto Slab", Rockwell, Georgia, serif;
+        --font-display: var(--font);
+        --font-mono: "Courier New", Courier, monospace;
+        --title-h: 34px;
+        --radius: 3px;
+      }
+
+      * { box-sizing: border-box; margin: 0; }
+
+      body {
+        background: var(--bg);
+        color: var(--brown);
+        font-family: var(--font);
+        height: 100vh;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        user-select: none;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .bg-gradient {
+        position: fixed;
+        inset: 0;
+        z-index: -1;
+        background: var(--bg);
+        pointer-events: none;
+      }
+      .bg-gradient::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+        opacity: 0.04;
+        background-size: 200px 200px;
+        pointer-events: none;
+      }
+
+      ::selection {
+        background: rgba(200, 75, 17, 0.25);
+        color: var(--brown);
+      }
+
+      .title-bar {
+        height: var(--title-h);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0 14px;
+        -webkit-app-region: drag;
+        background: var(--brown);
+        border-bottom: 3px solid var(--accent);
+        z-index: 1000;
+        flex-shrink: 0;
+      }
+
+      .title {
+        font-size: 10px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.2em;
+        color: var(--tan);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .window-controls {
+        display: flex;
+        gap: 2px;
+        -webkit-app-region: no-drag;
+      }
+
+      .win-btn {
+        width: 28px;
+        height: 24px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        font-size: 14px;
+        border-radius: 2px;
+        /* --cream is derived from --text's luminance, so it's always
+           high-contrast vs the title-bar's --text bg. The opacity dims
+           the resting state slightly without sacrificing visibility. */
+        color: var(--cream);
+        opacity: 0.85;
+        -webkit-app-region: no-drag;
+        pointer-events: auto;
+        transition: background 0.12s ease, color 0.12s ease, opacity 0.12s ease;
+        font-family: var(--font-mono);
+      }
+      .win-btn:hover {
+        background: color-mix(in srgb, var(--cream) 14%, transparent);
+        color: var(--cream);
+        opacity: 1;
+      }
+      .win-btn.close:hover {
+        background: var(--danger);
+        color: var(--cream);
+        opacity: 1;
+      }
+
+      .main-content {
+        flex: 1;
+        padding: 16px 18px;
+        overflow-y: auto;
+        scroll-behavior: smooth;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+
+      .header-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+      }
+
+      h1 { margin: 0; font-size: 22px; font-weight: 900; letter-spacing: -0.02em; color: var(--brown); line-height: 1.1; }
+
+      .status-badge {
+        font-size: 11px;
+        font-weight: 900;
+        text-transform: uppercase;
+        letter-spacing: 0.18em;
+        padding: 5px 13px;
+        border-radius: var(--radius);
+        background: var(--surface);
+        border: var(--border-w) var(--border-style) var(--border-color);
+        box-shadow: var(--shadow-btn);
+        color: var(--text-muted);
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        transition: all 0.15s ease;
+      }
+      .status-badge.running {
+        color: var(--cream);
+        background: var(--success);
+        border-color: var(--border-color);
+        box-shadow: var(--shadow-btn);
+      }
+      .status-badge::before {
+        content: "";
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: currentColor;
+        flex-shrink: 0;
+      }
+
+      .card {
+        background: var(--surface-bg);
+        border: var(--border-w) var(--border-style) var(--border-color);
+        border-radius: var(--radius);
+        padding: var(--card-padding);
+        box-shadow: var(--shadow);
+      }
+
+      .group-label {
+        font-size: 9px;
+        font-weight: 700;
+        color: var(--accent);
+        text-transform: uppercase;
+        letter-spacing: 0.2em;
+        margin-bottom: 8px;
+        display: block;
+      }
+
+      .row-inputs { display: flex; gap: 12px; margin-bottom: 16px; }
+      .field { flex: 1; display: flex; flex-direction: column; gap: 6px; }
+
+      input {
+        width: 100%;
+        background: var(--bg);
+        border: 2px solid rgba(44, 26, 14, 0.3);
+        border-radius: 2px;
+        color: var(--brown);
+        padding: 9px 12px;
+        font-size: 13px;
+        font-weight: 700;
+        outline: none;
+        font-family: var(--font-mono);
+        letter-spacing: 0.03em;
+        transition: border-color 0.15s ease;
+      }
+      input:focus { border-color: var(--accent); background: var(--cream); }
+      input::placeholder { color: var(--tan); font-family: var(--font-mono); font-weight: 400; }
+      input:read-only { opacity: 0.6; cursor: default; }
+      .input-btn-group { display: flex; gap: 8px; }
+
+      .btn {
+        cursor: pointer;
+        font-family: var(--font);
+        font-weight: 700;
+        border-radius: var(--radius);
+        border: var(--border-w) var(--border-style) var(--border-color);
+        background: var(--surface-bg);
+        color: var(--text);
+        padding: 9px 16px;
+        font-size: 11px;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        text-decoration: none;
+        box-shadow: var(--shadow-btn);
+        transition: all 0.1s ease;
+      }
+      .btn:hover:not(:disabled) { transform: translate(var(--hover-lift), var(--hover-lift)); box-shadow: var(--shadow-hover); }
+      .btn:active:not(:disabled) { transform: translate(var(--press-drop), var(--press-drop)); box-shadow: var(--shadow-press); }
+      .btn:disabled { opacity: 0.3; cursor: not-allowed; box-shadow: none; transform: none; }
+
+      .btn.primary { background: var(--accent); color: var(--cream); border-color: var(--border-color); }
+      .btn.primary:hover:not(:disabled) { background: var(--accent-dark); }
+      .btn.success { background: var(--success); color: var(--cream); border-color: var(--border-color); }
+      .btn.success:hover:not(:disabled) { background: #4A7230; }
+      .btn.danger { background: rgba(184, 50, 50, 0.06); border-color: var(--danger); color: var(--danger); box-shadow: none; }
+      .btn.danger:hover:not(:disabled) { background: var(--danger); color: var(--cream); box-shadow: var(--shadow-btn); }
+      .btn.ghost { background: transparent; box-shadow: none; border-color: rgba(44, 26, 14, 0.25); color: var(--text-muted); }
+      .btn.ghost:hover:not(:disabled) { background: var(--surface-deep-bg); border-color: var(--border-color); color: var(--text); box-shadow: var(--shadow-press); transform: translate(var(--hover-lift), var(--hover-lift)); }
+
+      @keyframes slideReveal {
+        from { opacity: 0; max-height: 0; margin-bottom: 0; padding-top: 0; padding-bottom: 0; }
+        to   { opacity: 1; max-height: 300px; }
+      }
+
+      #loadingOverlay {
+        position: absolute;
+        inset: 0;
+        top: var(--title-h);
+        background: var(--bg);
+        z-index: 500;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        transition: opacity 0.2s ease;
+      }
+      #loadingOverlay.hidden { opacity: 0; pointer-events: none; }
+      @keyframes spin { to { transform: rotate(360deg); } }
+      .spinner-ring {
+        width: 28px;
+        height: 28px;
+        border: 3px solid rgba(44, 26, 14, 0.12);
+        border-top-color: var(--accent);
+        border-radius: 50%;
+        animation: spin 0.7s linear infinite;
+      }
+      .spinner-label { font-size: 8px; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase; color: var(--tan); }
+
+      .buffer-card {
+        background: var(--bg);
+        border-radius: 2px;
+        padding: 12px 14px;
+        margin-bottom: 16px;
+        display: none;
+        border: 2px solid rgba(44, 26, 14, 0.18);
+        animation: slideReveal 0.25s ease-out;
+      }
+      .buffer-header {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 10px;
+        font-size: 8px;
+        font-weight: 900;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--brown-light);
+      }
+      .buffer-state { font-size: 22px; font-weight: 900; letter-spacing: 0.03em; color: var(--brown); line-height: 1; }
+      .buffer-state.filling { color: var(--warning); }
+      .buffer-state.live    { color: var(--success); }
+      .buffer-state.delayed { color: var(--accent); }
+
+      .buffer-main-row { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; }
+      .buffer-duration { font-size: 10px; font-weight: 700; color: var(--brown-light); font-family: var(--font-mono); letter-spacing: 0.04em; }
+      .buffer-sub { display: block; font-size: 8px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--brown-light); margin-top: 7px; }
+
+      .progress-container { height: 4px; background: rgba(44, 26, 14, 0.08); border-radius: 2px; overflow: hidden; }
+      .progress-bar { height: 100%; width: 0%; background: var(--accent); border-radius: 2px; transition: width 0.3s ease; }
+
+      .settings-divider { height: 1px; background: rgba(44, 26, 14, 0.1); margin: 14px 0 10px; }
+      .settings-toggle-btn {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        width: 100%;
+        background: none;
+        border: none;
+        cursor: pointer;
+        padding: 0;
+        font-family: var(--font);
+      }
+      .settings-toggle-btn:hover .group-label { color: var(--brown); }
+      .settings-panel { margin-top: 12px; display: flex; flex-direction: column; gap: 10px; animation: slideReveal 0.2s ease-out; }
+
+      .presets-container { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+      .preset-chip {
+        background: var(--bg);
+        border: 2px solid rgba(44, 26, 14, 0.22);
+        padding: 6px 14px;
+        border-radius: 2px;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        transition: all 0.1s ease;
+        color: var(--brown-mid);
+        box-shadow: 1px 1px 0 rgba(44, 26, 14, 0.15);
+      }
+      .preset-chip:hover { border-color: var(--accent); color: var(--accent); background: rgba(200, 75, 17, 0.05); box-shadow: 2px 2px 0 var(--accent); transform: translate(-1px, -1px); }
+      .preset-del { color: var(--danger); font-size: 14px; padding: 0 2px; opacity: 0.25; font-family: var(--font-mono); }
+      .preset-del:hover { opacity: 1; }
+      .preset-chip.armed { border-color: var(--success); background: rgba(92, 138, 60, 0.1); color: var(--success); box-shadow: 2px 2px 0 var(--success); }
+
+      .armed-delay-card {
+        background: rgba(92, 138, 60, 0.06);
+        border: 2px solid var(--success);
+        border-radius: 2px;
+        padding: 14px;
+        margin-bottom: 16px;
+        box-shadow: 2px 2px 0 var(--success);
+        animation: slideReveal 0.25s ease-out, pulseGlow 2s ease-in-out 0.25s infinite;
+      }
+      @keyframes pulseGlow {
+        0%, 100% { box-shadow: 2px 2px 0 var(--success); }
+        50% { box-shadow: 2px 2px 0 var(--success), 0 0 12px rgba(92, 138, 60, 0.2); }
+      }
+      .armed-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+      .armed-label { font-size: 8px; font-weight: 900; letter-spacing: 0.2em; color: var(--success); text-transform: uppercase; }
+      .armed-value { font-size: 22px; font-weight: 900; color: var(--brown); font-family: var(--font-mono); }
+      .armed-apply-btn { width: 100%; padding: 14px !important; font-size: 12px !important; letter-spacing: 0.12em; }
+      .armed-apply-btn:disabled { opacity: 0.4; background: var(--surface-deep) !important; color: var(--brown-light) !important; border-color: rgba(44, 26, 14, 0.2) !important; box-shadow: none !important; }
+      .armed-apply-btn.ready { background: var(--success) !important; color: var(--cream) !important; border-color: var(--brown) !important; animation: readyPulse 1.5s ease-in-out infinite; }
+      @keyframes readyPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.01); } }
+
+      .add-preset-row { display: flex; gap: 8px; margin-bottom: 16px; animation: slideReveal 0.2s ease-out; }
+      .add-preset-row input { font-size: 11px; padding: 8px 10px; }
+
+      .action-stack { display: flex; flex-direction: column; gap: 8px; }
+      .action-stack .btn { padding: 13px; font-size: 12px; letter-spacing: 0.12em; }
+
+      .toggle-switch { display: flex; align-items: center; gap: 10px; font-size: 9px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--brown-light); cursor: pointer; }
+      .switch { position: relative; width: 34px; height: 18px; }
+      .switch input { opacity: 0; width: 0; height: 0; }
+      .slider { position: absolute; cursor: pointer; inset: 0; background: rgba(44, 26, 14, 0.1); border-radius: 2px; border: 2px solid rgba(44, 26, 14, 0.25); transition: background 0.15s ease, border-color 0.15s ease; }
+      .slider:before { position: absolute; content: ""; height: 8px; width: 8px; left: 3px; bottom: 3px; background: var(--brown-light); border-radius: 1px; transition: transform 0.15s ease, background 0.15s ease; }
+      input:checked + .slider { background: rgba(92, 138, 60, 0.15); border-color: var(--success); }
+      input:checked + .slider:before { transform: translateX(16px); background: var(--success); }
+
+      .log-section { margin-top: 4px; }
+      .log-trigger {
+        width: 100%;
+        background: transparent;
+        border: none;
+        color: var(--brown-light);
+        font-family: var(--font);
+        font-size: 8px;
+        font-weight: 900;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        display: flex;
+        justify-content: space-between;
+        padding: 8px 0;
+        cursor: pointer;
+        opacity: 0.6;
+        transition: opacity 0.1s;
+      }
+      .log-trigger:hover { opacity: 1; }
+
+      .log-panel {
+        background: var(--brown);
+        border: 2px solid var(--brown);
+        border-radius: 2px;
+        display: flex;
+        flex-direction: column;
+        height: 0;
+        overflow: hidden;
+        opacity: 0;
+        transition: height 0.25s ease, opacity 0.25s ease, margin 0.25s ease;
+      }
+      .log-panel.open { height: 170px; opacity: 1; margin-bottom: 12px; }
+      .log-header { padding: 8px 12px; border-bottom: 1px solid rgba(245, 237, 214, 0.08); display: flex; justify-content: space-between; align-items: center; }
+      .log-header .group-label { color: var(--tan); margin: 0; }
+      #log { flex: 1; background: transparent; border: none; padding: 10px 12px; color: var(--warning); font-family: var(--font-mono); font-size: 10px; line-height: 1.7; resize: none; outline: none; }
+
+      /* ─── Stream Destinations shortcut (multistreaming entry point) ─────
+         Always-visible card with clear label and live count of active
+         destinations. Clicking opens the Destinations modal. */
+      .dest-shortcut {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        width: 100%;
+        background: var(--surface-bg);
+        color: var(--text);
+        border: var(--border-w) var(--border-style) var(--border-color);
+        border-radius: var(--radius);
+        padding: 10px 14px;
+        cursor: pointer;
+        box-shadow: var(--shadow-btn);
+        font-family: var(--font);
+        text-align: left;
+        transition: all 0.12s ease;
+      }
+      .dest-shortcut:hover {
+        transform: translate(var(--hover-lift), var(--hover-lift));
+        box-shadow: var(--shadow-hover);
+        border-color: var(--accent);
+      }
+      .dest-shortcut:active {
+        transform: translate(var(--press-drop), var(--press-drop));
+        box-shadow: var(--shadow-press);
+      }
+      .dest-shortcut-icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        width: 32px;
+        height: 32px;
+        color: var(--accent);
+      }
+      .dest-shortcut-text { flex: 1; min-width: 0; }
+      .dest-shortcut-label {
+        font-size: 11px;
+        font-weight: 900;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--text);
+        line-height: 1.2;
+      }
+      .dest-shortcut-count {
+        font-size: 9px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        color: var(--text-muted);
+        margin-top: 3px;
+        font-family: var(--font);
+      }
+      .dest-shortcut-arrow {
+        font-size: 22px;
+        font-weight: 300;
+        color: var(--text-muted);
+        flex-shrink: 0;
+        line-height: 1;
+        margin-left: 4px;
+      }
+
+      .credits { text-align: center; font-size: 9px; color: var(--tan); letter-spacing: 0.12em; margin-top: 6px; font-weight: 700; text-transform: uppercase; opacity: 0.6; }
+      .credits a { color: var(--accent); text-decoration: none; font-weight: 900; }
+
+      ::-webkit-scrollbar { width: 5px; }
+      ::-webkit-scrollbar-track { background: transparent; }
+      ::-webkit-scrollbar-thumb { background: rgba(44, 26, 14, 0.18); border-radius: 2px; }
+      ::-webkit-scrollbar-thumb:hover { background: rgba(44, 26, 14, 0.35); }
+
+
+      /* ─── Modal Styles ──────────────────────────────────── */
+      .modal-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(44, 26, 14, 0.65);
+        backdrop-filter: blur(4px);
+        z-index: 2000;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .modal-content {
+        background: var(--brown);
+        width: 420px;
+        max-width: calc(100vw - 40px);
+        max-height: calc(100vh - 40px);
+        border: 2px solid rgba(245, 237, 214, 0.12);
+        border-radius: 3px;
+        overflow: hidden;
+        box-shadow: 6px 6px 0 rgba(0, 0, 0, 0.35);
+        animation: modalIn 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        display: flex;
+        flex-direction: column;
+      }
+      @keyframes modalIn { from { opacity: 0; transform: scale(0.96) translateY(8px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+      .modal-header { padding: 10px 16px; border-bottom: 1px solid rgba(245, 237, 214, 0.08); display: flex; justify-content: space-between; align-items: center; background: rgba(0, 0, 0, 0.15); flex-shrink: 0; }
+      .modal-body { padding: 28px; min-height: 340px; display: flex; flex-direction: column; overflow-y: auto; }
+      .modal-body h2 { color: var(--cream); }
+      .modal-body p { color: var(--tan); }
+      .modal-body strong { color: var(--cream); }
+
+      .setup-step { display: none; flex-direction: column; align-items: center; text-align: center; animation: stepIn 0.25s ease-out; }
+      .setup-step.active { display: flex; }
+      @keyframes stepIn { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: translateX(0); } }
+      .setup-step h2 { margin: 0 0 10px; font-size: 20px; font-weight: 900; letter-spacing: -0.01em; }
+      .setup-step p { margin: 0; font-size: 13px; line-height: 1.6; }
+
+      .feature-list { text-align: left; display: flex; flex-direction: column; gap: 14px; width: 100%; }
+      .feature-item { display: flex; gap: 14px; align-items: flex-start; }
+      .feature-item p { font-size: 13px; }
+
+      .config-box {
+        margin-top: 20px;
+        width: 100%;
+        background: rgba(0, 0, 0, 0.2);
+        padding: 14px;
+        border-radius: 2px;
+        border: 1px solid rgba(245, 237, 214, 0.08);
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        text-align: left;
+      }
+      .config-box input { background: rgba(0, 0, 0, 0.25); border-color: rgba(245, 237, 214, 0.1); color: var(--tan); }
+      .config-box input:focus { border-color: var(--accent); background: rgba(0, 0, 0, 0.35); }
+      .copy-btn { padding: 4px 10px !important; font-size: 8px !important; border-radius: 2px !important; border-color: rgba(245, 237, 214, 0.15) !important; color: var(--tan) !important; box-shadow: none !important; }
+      .copy-btn:hover { background: rgba(245, 237, 214, 0.06) !important; color: var(--cream) !important; transform: none !important; box-shadow: none !important; }
+
+      .usage-steps { margin-top: 24px; width: 100%; display: flex; flex-direction: column; gap: 14px; text-align: left; }
+      .usage-item { display: flex; gap: 14px; align-items: center; }
+      .usage-num { width: 26px; height: 26px; border-radius: 2px; background: var(--accent); border: 2px solid rgba(245, 237, 214, 0.25); color: var(--cream); display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 12px; flex-shrink: 0; box-shadow: 1px 1px 0 rgba(0, 0, 0, 0.25); }
+
+      .modal-footer { padding: 14px 28px; border-top: 1px solid rgba(245, 237, 214, 0.08); display: flex; justify-content: space-between; align-items: center; background: rgba(0, 0, 0, 0.1); flex-shrink: 0; }
+      .step-dots { display: flex; gap: 5px; }
+      .dot { width: 5px; height: 5px; border-radius: 1px; background: rgba(245, 237, 214, 0.12); transition: width 0.25s ease, background 0.25s ease; }
+      .dot.active { width: 16px; background: var(--accent); }
+      .nav-btns { display: flex; gap: 10px; }
+
+      .modal-content .btn.ghost { border-color: rgba(245, 237, 214, 0.15); color: var(--tan); background: transparent; }
+      .modal-content .btn.ghost:hover:not(:disabled) { background: rgba(245, 237, 214, 0.06); border-color: rgba(245, 237, 214, 0.3); color: var(--cream); box-shadow: none; transform: none; }
+      .modal-content .btn.ghost:disabled { opacity: 0.3; }
+      .modal-content .btn.primary { background: var(--accent); color: var(--cream); border-color: rgba(245, 237, 214, 0.2); box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.25); }
+
+      .theme-modal .modal-body { min-height: auto; padding: 22px 24px 20px; }
+      .theme-modal .modal-content { width: 400px; }
+
+      /* ── Welcome panel (first-run inline guide) ──────────────────────── */
+      .welcome-panel {
+        background: rgba(0, 0, 0, 0.22);
+        border: 2px solid rgba(245, 237, 214, 0.12);
+        border-radius: 3px;
+        padding: 18px 20px 16px;
+        margin-bottom: 14px;
+        box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.25);
+        animation: welcomeIn 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      @keyframes welcomeIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
+      .welcome-head { display: flex; justify-content: space-between; align-items: center; }
+      .welcome-stamp {
+        font-weight: 700;
+        font-size: 8px;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--accent);
+        padding: 3px 9px;
+        border: 1.5px solid var(--accent);
+        border-radius: 2px;
+        background: rgba(200, 75, 17, 0.08);
+      }
+      .welcome-dismiss {
+        background: transparent;
+        border: none;
+        color: var(--tan);
+        font-size: 16px;
+        line-height: 1;
+        cursor: pointer;
+        padding: 2px 6px;
+        opacity: 0.6;
+        transition: opacity 0.15s, color 0.15s;
+      }
+      .welcome-dismiss:hover { opacity: 1; color: var(--cream); }
+      .welcome-title {
+        margin: 0;
+        font-size: 16px;
+        font-weight: 900;
+        color: var(--cream);
+        letter-spacing: -0.01em;
+        line-height: 1.2;
+      }
+      .welcome-sub {
+        margin: -8px 0 4px;
+        font-size: 11px;
+        color: var(--tan);
+        line-height: 1.5;
+      }
+      .welcome-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 12px; }
+      .welcome-item {
+        display: flex;
+        gap: 12px;
+        align-items: flex-start;
+        padding: 10px 12px;
+        background: rgba(0, 0, 0, 0.18);
+        border-left: 3px solid var(--accent);
+        border-radius: 2px;
+      }
+      .welcome-num {
+        font-weight: 900;
+        font-size: 11px;
+        color: var(--accent);
+        flex-shrink: 0;
+        min-width: 18px;
+        line-height: 1.4;
+      }
+      .welcome-body { flex: 1; min-width: 0; }
+      .welcome-body strong { display: block; color: var(--cream); font-size: 12px; margin-bottom: 3px; letter-spacing: 0.01em; }
+      .welcome-body p { margin: 0; font-size: 11px; color: var(--tan); line-height: 1.55; }
+      .welcome-code-row {
+        margin-top: 8px;
+        display: flex;
+        gap: 6px;
+        align-items: stretch;
+      }
+      .welcome-code-row code {
+        flex: 1;
+        background: rgba(0, 0, 0, 0.32);
+        border: 1px solid rgba(245, 237, 214, 0.1);
+        border-radius: 2px;
+        padding: 6px 9px;
+        font-family: var(--font-mono, 'Courier New', monospace);
+        font-size: 11px;
+        color: #D4A574;
+        letter-spacing: 0.04em;
+        word-break: break-all;
+      }
+      .welcome-foot {
+        display: flex;
+        justify-content: flex-end;
+        margin-top: 2px;
+      }
+      .welcome-foot .btn {
+        font-size: 9px;
+        padding: 7px 14px;
+      }
+      .theme-paste { width: 100%; min-height: 80px; background: rgba(0, 0, 0, 0.25); border: 2px solid rgba(245, 237, 214, 0.15); border-radius: 2px; color: var(--tan); font-family: var(--font-mono); font-size: 10px; padding: 10px; resize: none; outline: none; line-height: 1.5; letter-spacing: 0.03em; }
+      .theme-paste:focus { border-color: var(--accent); }
+      .theme-paste::placeholder { color: rgba(212, 165, 116, 0.4); }
+      .theme-error { display: none; color: var(--danger); font-size: 10px; font-weight: 700; margin-top: 8px; letter-spacing: 0.03em; }
+      .theme-btns { display: flex; gap: 8px; margin-top: 14px; }
+      .theme-btns .btn { flex: 1; font-size: 9px; padding: 10px; }
+      .theme-link { text-align: center; margin-top: 10px; font-size: 8px; letter-spacing: 0.1em; }
+      .theme-link a { color: var(--accent); text-decoration: none; cursor: pointer; font-weight: 700; }
+      .theme-link a:hover { text-decoration: underline; }
+
+      /* ─── Theme preset grid ──────────────────────────────────────────── */
+      .theme-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+      .theme-card {
+        padding: 10px 12px;
+        border: 2px solid rgba(245, 237, 214, 0.12);
+        border-radius: var(--radius);
+        cursor: pointer;
+        transition: border-color 0.15s, box-shadow 0.15s;
+        background: rgba(0, 0, 0, 0.18);
+      }
+      .theme-card:hover { border-color: rgba(245, 237, 214, 0.35); }
+      .theme-card.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+      .theme-card-name { font-size: 9px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--tan); margin-bottom: 2px; }
+      .theme-card-desc { font-size: 8px; color: rgba(212, 165, 116, 0.5); letter-spacing: 0.04em; margin-bottom: 7px; }
+      .theme-swatches { display: flex; gap: 4px; }
+      .theme-swatch { width: 14px; height: 14px; border-radius: 50%; flex-shrink: 0; border: 1px solid rgba(255,255,255,0.1); }
+
+      /* ─── Import toggle (collapsible) ────────────────────────────────── */
+      .import-toggle {
+        width: 100%;
+        background: none;
+        border: none;
+        border-top: 1px solid rgba(245, 237, 214, 0.1);
+        padding: 10px 0 6px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        cursor: pointer;
+        color: rgba(212, 165, 116, 0.5);
+        font-family: var(--font);
+        font-size: 8px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        margin-top: 4px;
+      }
+      .import-toggle:hover { color: var(--tan); }
+      .import-section { padding-top: 8px; }
+
+      /* ─── Icon section in appearance modal ───────────────────────────── */
+      .icon-section {
+        border-top: 1px solid rgba(245, 237, 214, 0.1);
+        padding-top: 12px;
+        margin-top: 4px;
+        margin-bottom: 4px;
+      }
+      .icon-section-label { font-size: 8px; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(212, 165, 116, 0.5); margin-bottom: 10px; }
+      .icon-row { display: flex; align-items: center; gap: 10px; }
+      .icon-preview { width: 32px; height: 32px; border-radius: 4px; background: rgba(0,0,0,0.2); border: 1px solid rgba(245,237,214,0.12); object-fit: contain; display: none; }
+      .icon-preview.visible { display: block; }
+      .icon-btns { display: flex; gap: 6px; flex: 1; }
+
+      /* ─── Destinations Modal (inline, matches Electron destinations.html) ─ */
+      .dests-modal .modal-content { width: 460px; background: var(--bg); }
+      .dests-explainer {
+        background: rgba(200, 75, 17, 0.07);
+        border: 1.5px solid rgba(200, 75, 17, 0.30);
+        border-radius: var(--radius);
+        padding: 10px 12px;
+        font-size: 10.5px;
+        line-height: 1.55;
+        color: var(--text-mid);
+        font-family: var(--font);
+        letter-spacing: 0.01em;
+      }
+      .dests-explainer strong { color: var(--accent); font-weight: 800; }
+      .dests-explainer em { color: var(--text); font-style: normal; font-weight: 700; }
+      .dests-modal .modal-header { background: var(--brown); border-bottom: 3px solid var(--accent); padding: 0 14px; height: 34px; }
+      .dests-modal .modal-body { padding: 16px 18px; min-height: auto; color: var(--brown); gap: 12px; max-height: calc(100vh - 120px); }
+      .dests-modal .modal-body h2, .dests-modal .modal-body p, .dests-modal .modal-body strong { color: var(--brown); }
+      #destsList { display: flex; flex-direction: column; gap: 7px; }
+      .dest-row { background: var(--surface); border: 2px solid var(--brown); border-radius: var(--radius); box-shadow: 3px 3px 0 var(--brown); display: flex; align-items: stretch; overflow: hidden; transition: opacity 0.15s; }
+      .dest-row.disabled { opacity: 0.5; }
+      .platform-strip { width: 4px; flex-shrink: 0; }
+      .dest-inner { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 9px 10px; }
+      .dest-main { flex: 1; min-width: 0; }
+      .dest-name { font-size: 11.5px; font-weight: 700; letter-spacing: 0.04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .dest-server { font-size: 8.5px; color: var(--brown-light); font-family: var(--font-mono); letter-spacing: 0.02em; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .dest-key-row { display: flex; align-items: center; gap: 5px; margin-top: 3px; }
+      .dest-key { font-size: 9.5px; font-family: var(--font-mono); color: var(--brown-mid); letter-spacing: 0.04em; }
+      .key-toggle { background: none; border: none; cursor: pointer; font-size: 11px; padding: 0; line-height: 1; opacity: 0.55; transition: opacity 0.1s; }
+      .key-toggle:hover { opacity: 1; }
+      .dest-health { display: flex; align-items: center; gap: 5px; margin-top: 3px; font-size: 8px; font-weight: 800; letter-spacing: 0.07em; text-transform: uppercase; font-family: var(--font-mono); color: var(--brown-light); }
+      .dest-health .hdot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; background: var(--tan); }
+      .dest-health.connected { color: var(--success); }
+      .dest-health.connected .hdot { background: var(--success); box-shadow: 0 0 5px rgba(92, 138, 60, 0.6); }
+      .dest-health.connecting, .dest-health.reconnecting { color: var(--warning); }
+      .dest-health.connecting .hdot, .dest-health.reconnecting .hdot { background: var(--warning); animation: healthPulse 1.2s ease-in-out infinite; }
+      .dest-health.failed { color: var(--danger); }
+      .dest-health.failed .hdot { background: var(--danger); }
+      @keyframes healthPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+      .dest-actions { display: flex; gap: 7px; align-items: center; flex-shrink: 0; }
+      .d-toggle { position: relative; width: 36px; height: 20px; border: 2px solid var(--brown); border-radius: 10px; cursor: pointer; background: var(--surface-deep); flex-shrink: 0; padding: 0; outline: none; transition: background 0.18s; }
+      .d-toggle.on { background: var(--success); }
+      .d-toggle::after { content: ''; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--cream); transition: transform 0.18s; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3); }
+      .d-toggle.on::after { transform: translateX(16px); }
+      .delete-btn { background: none; border: none; cursor: pointer; font-size: 13px; color: var(--brown-light); padding: 2px 4px; border-radius: 2px; transition: color 0.1s, background 0.1s; font-family: var(--font-mono); line-height: 1; }
+      .delete-btn:hover { color: var(--danger); background: rgba(184, 50, 50, 0.1); }
+      .delete-btn.confirm { font-family: var(--font); font-size: 8.5px; font-weight: 900; letter-spacing: 0.08em; color: var(--danger); background: rgba(184, 50, 50, 0.12); border: 1.5px solid var(--danger); padding: 2px 6px; border-radius: 2px; }
+      .edit-btn { cursor: pointer; font-family: var(--font); font-size: 8px; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); background: rgba(200, 75, 17, 0.08); border: 1.5px solid rgba(200, 75, 17, 0.35); border-radius: 2px; padding: 4px 7px; }
+      .edit-btn:hover { background: rgba(200, 75, 17, 0.16); border-color: var(--accent); }
+      .empty-state { text-align: center; padding: 16px 0 8px; display: flex; flex-direction: column; align-items: center; gap: 5px; }
+      .empty-icon { font-size: 24px; opacity: 0.25; line-height: 1; }
+      .empty-title { font-size: 11px; font-weight: 700; color: var(--brown-light); letter-spacing: 0.06em; }
+      .empty-sub { font-size: 9px; color: var(--tan); letter-spacing: 0.04em; }
+      .divider { height: 2px; background: var(--surface-deep); border-radius: 1px; flex-shrink: 0; }
+      .add-section { display: flex; flex-direction: column; gap: 7px; }
+      .dests-modal select, .dests-modal .add-section input { width: 100%; background: var(--bg); border: 2px solid rgba(44, 26, 14, 0.3); border-radius: 2px; color: var(--brown); padding: 8px 10px; font-size: 12px; font-weight: 700; font-family: var(--font-mono); letter-spacing: 0.03em; outline: none; transition: border-color 0.15s; }
+      .dests-modal select { font-family: var(--font); }
+      .dests-modal select:focus, .dests-modal .add-section input:focus { border-color: var(--accent); background: var(--cream); }
+      .rtmp-hint { font-size: 8.5px; color: var(--brown-light); font-family: var(--font-mono); letter-spacing: 0.02em; padding: 0 2px; margin-top: -3px; min-height: 11px; }
+      #customServerRow { display: none; gap: 7px; align-items: center; }
+      .btn-add { cursor: pointer; font-family: var(--font); font-weight: 700; border-radius: 2px; border: 2px solid var(--brown); background: var(--accent); color: var(--cream); padding: 9px 16px; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; box-shadow: 2px 2px 0 var(--brown); transition: all 0.1s; width: 100%; }
+      .btn-add:hover { background: var(--accent-dark); transform: translate(-1px, -1px); box-shadow: 3px 3px 0 var(--brown); }
+      .btn-add:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0 var(--brown); }
+      .btn-secondary { cursor: pointer; font-family: var(--font); font-weight: 800; border-radius: 2px; border: 1.5px solid rgba(44, 26, 14, 0.35); background: transparent; color: var(--brown-light); padding: 8px 14px; font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; width: 100%; }
+      .btn-secondary:hover { border-color: var(--brown); color: var(--brown); background: rgba(44, 26, 14, 0.06); }
+      .error-msg { display: none; background: rgba(184, 50, 50, 0.12); border: 1px solid var(--danger); border-radius: var(--radius); padding: 8px 10px; font-size: 10px; color: var(--danger); font-weight: 700; letter-spacing: 0.05em; }
+      .note { font-size: 8.5px; color: var(--brown-light); letter-spacing: 0.04em; line-height: 1.6; padding: 2px 0; }
+      .dests-modal .group-label { margin-bottom: 6px; }
+
+      /* ─── CSP-safe default visibility ──────────────────────────────
+         Tauri v2's runtime CSP rewrite strips inline style="" attributes,
+         which broke modals that relied on style="display: none".  These
+         #id rules (specificity = 100) beat .modal-overlay (specificity = 10)
+         and give each element a CSP-proof default state.  JS-set
+         element.style.* mutations still work at runtime to toggle them. */
+      #appContent         { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+      #setupModal         { display: none; }
+      #themeModal         { display: none; }
+      #destinationsModal  { display: none; }
+      #welcomePanel       { display: none; }
+      #loadingOverlay     { /* uses default flex display from main CSS */ }
+      #cancelEditBtn      { display: none; }
+      #bufferStatus       { display: none; }
+      #addPresetRow       { display: none; }
+      #armedDelaySection  { display: none; }
+      #skipToLive         { display: none; }
+      #settingsPanel      { display: none; }
+
+      /* Migration toast — was inline styled, moved here for CSP safety */
+      #migrationToast {
+        display: none;
+        position: fixed;
+        bottom: 18px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: var(--brown);
+        border: 2px solid var(--success);
+        border-radius: 3px;
+        box-shadow: 4px 4px 0 rgba(0,0,0,0.35);
+        padding: 10px 18px;
+        z-index: 9000;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--cream);
+        white-space: nowrap;
+        pointer-events: none;
+        animation: toastIn 0.25s cubic-bezier(0.16,1,0.3,1);
+      }
+    </style>
+    <!-- Product console overrides must load after the legacy inline rules. -->
+    <link rel="stylesheet" href="styles/broadcast-console.css" />
+  </head>
+  <body>
+    <div class="bg-gradient"></div>
+
+    <!-- Theme recovery button — only visible when body.theme-broken is set
+         (controlled by safety.css). Click resets to default theme. -->
+    <button id="themeRecoveryBtn" type="button">RESET THEME</button>
+
+    <div id="appContent">
+
+    <div class="title-bar">
+      <div class="title">
+        <svg id="titleBarIconSvg" viewBox="0 0 28 17" fill="none" xmlns="http://www.w3.org/2000/svg" width="24" height="15" aria-hidden="true">
+          <rect x="0.4" y="0.4" width="27.2" height="16.2" rx="1.5" stroke="#B8BAB7" stroke-width="0.8" fill="none"/>
+          <circle cx="7.5" cy="10.5" r="3.3" stroke="#B8BAB7" stroke-width="0.6" fill="none"/>
+          <circle cx="7.5" cy="10.5" r="1" fill="#B8BAB7"/>
+          <circle cx="20.5" cy="10.5" r="3.3" stroke="#B8BAB7" stroke-width="0.6" fill="none"/>
+          <circle cx="20.5" cy="10.5" r="1" fill="#B8BAB7"/>
+          <rect x="10" y="1.5" width="8" height="5" rx="0.4" stroke="#B8BAB7" stroke-width="0.5" fill="none"/>
+          <path d="M11 13.5 Q14 12.3 17 13.5" stroke="#B8BAB7" stroke-width="0.5" stroke-linecap="round" fill="none"/>
+        </svg>
+        <img id="titleBarIconCustom" style="display:none; width:20px; height:20px; object-fit:contain; border-radius:2px;" alt="" />
+        AntiSnipe
+      </div>
+      <div class="window-controls">
+        <div class="win-btn" id="minBtn">&#8722;</div>
+        <div class="win-btn close" id="closeBtn">&times;</div>
+      </div>
+    </div>
+
+    <div id="loadingOverlay">
+      <div class="spinner-ring"></div>
+      <span class="spinner-label">Loading</span>
+    </div>
+
+    <div class="main-content">
+
+      <!-- ── First-run welcome panel ──────────────────────────────────── -->
+      <!-- Inline (not a modal) — only shown on first launch.               -->
+      <!-- The 5-step Setup Guide modal still exists and can be -->
+      <!-- re-opened anytime via the Setup button in the title bar.          -->
+      <div id="welcomePanel" class="welcome-panel setup-checklist" style="display: none">
+        <div class="welcome-head">
+          <div><span class="welcome-stamp">Setup check</span><strong>Ready to broadcast?</strong></div>
+          <button id="welcomeDismiss" class="welcome-dismiss" title="Dismiss">&times;</button>
+        </div>
+        <div class="setup-check-row is-complete" id="setupAppCheck"><i>✓</i><span><strong>AntiSnipe installed</strong><small>Free to use. No account or key needed.</small></span></div>
+        <div class="setup-check-row" id="setupServerCheck"><i>2</i><span><strong>Start the broadcast console</strong><small>AntiSnipe will listen for OBS locally.</small></span></div>
+        <div class="setup-check-row" id="setupObsCheck"><i>3</i><span><strong>Connect OBS</strong><small>Set the OBS server to <code>rtmp://127.0.0.1:1936/live</code>.</small></span><input id="welcomeRtmpInput" value="rtmp://127.0.0.1:1936/live" readonly aria-hidden="true" /><button class="copy-inline" data-target="welcomeRtmpInput">Copy</button></div>
+        <div class="setup-check-row" id="setupOutputCheck"><i>4</i><span><strong>Confirm an output</strong><small>Your OBS stream key or an added destination will be detected automatically.</small></span></div>
+        <div class="welcome-foot"><button id="welcomeFinish" class="btn primary">Continue to console</button></div>
+      </div>
+
+      <div class="console-header">
+        <div><span class="console-eyebrow">Broadcast console</span><h1>Stream control</h1></div>
+        <div class="console-meta"><div id="statusBadge" class="status-badge">Stopped</div></div>
+      </div>
+
+      <section class="console-card">
+        <div class="connection-state">
+          <div class="connection-indicator"><i id="connectionDot"></i><span><strong id="connectionState">AntiSnipe is stopped</strong><small id="connectionDetail">Start the console, then go live in OBS.</small></span></div>
+          <button id="start" class="broadcast-toggle"><span class="broadcast-toggle-copy"><strong id="broadcastToggleLabel">Start console</strong><small id="broadcastToggleHint">Listen for OBS video</small></span><span class="broadcast-toggle-icon"></span></button>
+          <button id="stop" style="display:none" disabled aria-hidden="true" tabindex="-1">Stop</button>
+        </div>
+
+        <div id="bufferStatus" class="buffer-card persistent-buffer">
+          <div class="buffer-main-row"><div><span class="buffer-kicker">Output timing</span><span id="bufferState" class="buffer-state live">LIVE</span></div><div class="buffer-readout"><strong id="activeDelayValue">0s</strong><span id="bufferDuration" class="buffer-duration">0.0s buffered</span></div></div>
+          <div class="progress-container"><div id="bufferFill" class="progress-bar"></div></div>
+          <span id="bufferTarget" class="buffer-sub">Ready for instant delay</span>
+        </div>
+
+        <div class="delay-controls">
+          <div class="control-heading"><div><span class="group-label">Delay presets</span><small>Choose a preset to prepare it.</small></div><button id="toggleAddPreset" class="add-control" title="Add a preset">+</button></div>
+          <div id="presetsContainer" class="presets-container"></div>
+          <div id="addPresetRow" class="add-preset-row" style="display: none;"><input id="newPresetName" placeholder="Label (e.g. 30s)" /><input id="newPresetDelay" type="number" step="0.1" placeholder="Seconds" /><button id="addPreset" class="btn ghost">Add</button></div>
+          <div id="armedDelaySection" class="armed-delay-card" style="display: none;"><div class="armed-header"><span class="armed-label">Delay preparing</span><span id="armedDelayValue" class="armed-value">30s</span></div><button id="applyArmedDelay" class="btn success armed-apply-btn" disabled>Buffering...</button><button id="cancelArmedDelay" class="btn ghost cancel-armed">Cancel</button></div>
+          <button id="skipToLive" class="skip-live-control" style="display: none;">Skip to Live <span>Return viewers to real time</span></button>
+        </div>
+      </section>
+
+      <button id="destsCard" type="button" class="outputs-panel">
+        <div class="outputs-heading"><div><span class="group-label">Outputs</span><small id="destsCount">No destinations configured</small></div><span>Manage outputs &rarr;</span></div>
+        <div id="outputHealthList" class="output-health-list"><div class="output-empty"><i></i><span><strong>Waiting for OBS</strong><small>Output health appears here when your stream starts.</small></span></div></div>
+      </button>
+
+      <section class="console-settings">
+        <button id="toggleSettings" class="settings-toggle-btn"><span><strong>Settings</strong><small>Buffer, overlay, setup, and appearance</small></span><span id="settingsChevron">&#9662;</span></button>
+        <div id="settingsPanel" class="settings-panel" style="display: none;">
+          <div class="settings-row"><span>Delay storage limit</span><div id="bufferSizeChips" class="buffer-size-chips"></div></div>
+          <div class="overlay-setting"><div><span>OBS overlay</span><code>http://localhost:3737/overlay</code></div><button id="copyOverlayUrl">Copy</button></div>
+          <label class="toggle-switch"><div class="switch"><input id="autostart" type="checkbox" /><span class="slider"></span></div><span>Start automatically</span></label>
+          <div class="settings-links"><button id="openSetup" class="btn ghost">Setup checklist</button><button id="openTheme" class="btn ghost">Appearance</button></div>
+        </div>
+      </section>
+
+      <div class="log-section">
+        <button id="toggleLogCollapse" class="log-trigger">
+          Troubleshooting <span id="logIcon">&#9662;</span>
+        </button>
+        <div id="logContainer" class="log-panel">
+          <div class="log-header">
+            <span class="group-label" style="margin: 0;">System Output</span>
+            <button id="toggleLog" class="btn ghost" style="font-size: 8px; padding: 3px 10px; border-color: var(--console-line); box-shadow: none;">Clear</button>
+          </div>
+          <textarea id="log" readonly placeholder="Logs will appear here once you start streaming…"></textarea>
+        </div>
+      </div>
+
+      <div id="diagnosticsRow" style="display: flex; gap: 6px; margin-top: 6px; justify-content: center;">
+        <button id="openLogBtn" class="btn ghost" style="font-size: 9px; padding: 4px 12px; border-color: rgba(44,26,14,0.28); color: var(--brown-light); box-shadow: none;">Open Log Folder</button>
+      </div>
+
+      <div class="credits" style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center;">
+        <span id="appVersion"></span> &middot; made by
+        <a>Antiparty</a>
+      </div>
+    </div>
+
+    <!-- Setup Guide Modal -->
+    <div id="setupModal" class="modal-overlay" style="display: none">
+      <div class="modal-content">
+        <div class="modal-header">
+          <div class="title" style="margin: 0; color: var(--tan);">
+            <svg viewBox="0 0 28 17" fill="none" xmlns="http://www.w3.org/2000/svg" width="20" height="12" aria-hidden="true">
+              <rect x="0.4" y="0.4" width="27.2" height="16.2" rx="1.5" stroke="#D4A574" stroke-width="0.8" fill="none"/>
+              <circle cx="7.5" cy="10.5" r="3.3" stroke="#D4A574" stroke-width="0.6" fill="none"/>
+              <circle cx="7.5" cy="10.5" r="1" fill="#D4A574"/>
+              <circle cx="20.5" cy="10.5" r="3.3" stroke="#D4A574" stroke-width="0.6" fill="none"/>
+              <circle cx="20.5" cy="10.5" r="1" fill="#D4A574"/>
+              <rect x="10" y="1.5" width="8" height="5" rx="0.4" stroke="#D4A574" stroke-width="0.5" fill="none"/>
+            </svg>
+            Setup Guide
+          </div>
+          <div id="closeSetupModal" class="win-btn close" style="color: var(--tan);">&#215;</div>
+        </div>
+
+        <div class="modal-body">
+          <div class="setup-step active" data-step="1">
+            <h2>Stream Buffer</h2>
+            <p>AntiSnipe routes your stream through a local server. This allows for real-time delay adjustments without requiring a stream restart.</p>
+            <div class="feature-list" style="margin-top: 20px; border-top: 2px solid rgba(245, 237, 214, 0.08); padding-top: 20px;">
+              <div class="feature-item"><p><strong>Buffer Management:</strong> Dynamically increase or decrease delay as needed.</p></div>
+              <div class="feature-item"><p><strong>Zero Delay:</strong> Instantly clear the buffer to return to live transmission.</p></div>
+            </div>
+          </div>
+
+          <div class="setup-step" data-step="2">
+            <h2>OBS Configuration</h2>
+            <p>Point your OBS broadcast settings to this local proxy server.</p>
+            <div class="config-box">
+              <div class="field">
+                <span class="group-label">Service</span>
+                <input value="Custom..." readonly />
+              </div>
+              <div class="field">
+                <span class="group-label">Server</span>
+                <div class="input-btn-group">
+                  <input id="confServer" value="rtmp://127.0.0.1:1936/live" readonly style="font-size: 12px" />
+                  <button class="btn ghost copy-btn" data-target="confServer">Copy</button>
+                </div>
+              </div>
+              <div class="field">
+                <span class="group-label">Stream Key</span>
+                <input value="[Use your Twitch key]" readonly style="opacity: 0.5" />
+              </div>
+            </div>
+          </div>
+
+          <div class="setup-step" data-step="3">
+            <h2>Start &amp; Set Delay</h2>
+            <p>Hit <strong>Start</strong>, go live in OBS, then arm a delay whenever you need it.</p>
+            <div class="usage-steps" style="margin-top: 20px;">
+              <div class="usage-item"><div class="usage-num">1</div><p>Click <strong>Start</strong>, then begin streaming in OBS. The buffer fills automatically.</p></div>
+              <div class="usage-item"><div class="usage-num">2</div><p>Click a <strong>preset chip</strong> (e.g. 30s) → wait for the buffer → hit <strong>Apply Now</strong>. Instant delay, no restart.</p></div>
+              <div class="usage-item"><div class="usage-num">3</div><p>Hit <strong>Skip to Live</strong> anytime to snap back to real-time. Use <strong>+</strong> to add your own preset lengths.</p></div>
+            </div>
+          </div>
+
+          <div class="setup-step" data-step="4">
+            <h2>Multistreaming <span style="font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--warning); border: 1.5px solid var(--warning); padding: 2px 7px; border-radius: 2px; vertical-align: middle;">Beta</span></h2>
+            <p>Send your delayed stream to multiple platforms at once — all in sync.</p>
+            <div class="feature-list" style="margin-top: 20px; border-top: 2px solid rgba(245,237,214,0.08); padding-top: 20px;">
+              <div class="feature-item"><p>Click <strong>⚙</strong> in the title bar to open Stream Destinations. Add Twitch, YouTube, Kick, or any custom RTMP server.</p></div>
+              <div class="feature-item"><p>Each destination runs independently — one slow platform won't affect the others. Toggle destinations on/off without removing them.</p></div>
+              <div class="feature-item"><p style="color: var(--warning); font-size: 11px;">Destinations take effect on the <strong>next stream start</strong>. This is optional — skip it if you only stream to one platform.</p></div>
+            </div>
+          </div>
+
+          <div class="setup-step" data-step="5">
+            <h2>You're all set</h2>
+            <p>AntiSnipe is ready. Hit Start and go live — click Setup anytime to revisit this guide.</p>
+            <button id="finishSetup" class="btn primary" style="width: 100%; margin-top: 32px">Let's go</button>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <div class="step-dots">
+            <div class="dot active"></div>
+            <div class="dot"></div>
+            <div class="dot"></div>
+            <div class="dot"></div>
+            <div class="dot"></div>
+          </div>
+          <div class="nav-btns">
+            <button id="prevStep" class="btn ghost" disabled>Back</button>
+            <button id="nextStep" class="btn primary">Next</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Appearance Modal -->
+    <div id="themeModal" class="modal-overlay theme-modal" style="display: none">
+      <div class="modal-content">
+        <div class="modal-header">
+          <div class="title" style="margin: 0; color: var(--tan);">Appearance</div>
+          <div id="closeThemeModal" class="win-btn close" style="color: var(--tan);">&#215;</div>
+        </div>
+
+        <div class="modal-body">
+          <p class="appearance-note">Choose a neutral console appearance. Status colors remain consistent in every mode.</p>
+          <p class="appearance-label">Color mode</p>
+          <div id="themePresetGrid" class="theme-grid"></div>
+
+          <!-- App Icon section -->
+          <div class="icon-section">
+            <p class="icon-section-label">App Icon</p>
+            <div class="icon-row">
+              <img id="iconPreview" class="icon-preview" alt="Custom icon" />
+              <div class="icon-btns">
+                <button id="changeIconBtn" class="btn ghost" style="font-size: 8px; padding: 6px 12px; border-color: rgba(245,237,214,0.2); color: var(--tan); box-shadow: none; flex: 1;">Change Icon</button>
+                <button id="resetIconBtn" class="btn ghost" style="font-size: 8px; padding: 6px 12px; border-color: rgba(245,237,214,0.12); color: rgba(212,165,116,0.45); box-shadow: none; display: none;">Reset</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="custom-theme-section">
+            <button id="importToggle" class="custom-theme-toggle">
+              <span><strong>Advanced customization</strong><small>Import a theme from a theme code.</small></span>
+              <span id="importToggleChevron">&#9662;</span>
+            </button>
+            <div id="importSection" class="custom-theme-import" style="display: none;">
+              <textarea id="themeCodeInput" class="theme-paste" placeholder="Paste a theme code" spellcheck="false"></textarea>
+              <div class="custom-theme-actions"><button id="pasteFromClipboardBtn" type="button" class="btn ghost">Paste code</button><button id="applyThemeBtn" class="btn primary">Apply custom theme</button></div>
+              <p id="themeError" class="theme-error"></p>
+              <div id="themePastePreview" style="display:none"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Destinations Modal (inline — replaces the separate Electron window) -->
+    <div id="destinationsModal" class="modal-overlay dests-modal" style="display: none">
+      <div class="modal-content">
+        <div class="modal-header">
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <div class="title">Stream Destinations</div>
+            <span style="font-size: 7.5px; font-weight: 900; letter-spacing: 0.14em; text-transform: uppercase; color: var(--warning); border: 1.5px solid var(--warning); padding: 1px 5px; border-radius: 2px; line-height: 1.4;">Beta</span>
+          </div>
+          <div id="closeDestsModal" class="win-btn close">&times;</div>
+        </div>
+
+        <div class="modal-body">
+          <div id="destsErrorMsg" class="error-msg"></div>
+
+          <!-- Clarification: Twitch is auto-forwarded from OBS, so most users
+               don't need to add anything here unless they're multistreaming. -->
+          <div class="dests-explainer">
+            <strong>Already streaming to Twitch?</strong> Your OBS stream key handles that
+            automatically — no need to add it here. Use this to <em>also</em> stream
+            to YouTube, Kick, or any custom RTMP destination at the same time.
+          </div>
+
+          <div>
+            <span class="group-label">Active Destinations</span>
+            <div id="destsList"></div>
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="add-section">
+            <span id="destinationFormLabel" class="group-label">Add Destination</span>
+
+            <input id="destName" type="text" placeholder="Label  (optional — e.g. Main Twitch)" autocomplete="off" />
+
+            <select id="platform">
+              <option value="twitch">Twitch</option>
+              <option value="youtube">YouTube</option>
+              <option value="kick">Kick</option>
+              <option value="custom">Custom RTMP</option>
+            </select>
+            <div id="rtmpHint" class="rtmp-hint">rtmp://live.twitch.tv/app</div>
+
+            <div id="audioModeRow" style="display:flex; flex-direction:column; gap:4px;">
+              <select id="audioMode">
+                <option value="preserve">Preserve split audio</option>
+                <option value="track1">Send OBS Track 1 (live mix)</option>
+                <option value="track2">Use VOD-safe ingest</option>
+              </select>
+              <div id="audioModeHint" class="rtmp-hint">Twitch keeps OBS split/VOD-track audio.</div>
+            </div>
+
+            <div id="customServerRow">
+              <input id="rtmpServer" type="text" placeholder="RTMP server URL" />
+            </div>
+
+            <div id="streamKeyRow">
+              <input id="streamKey" type="password" placeholder="Stream Key" autocomplete="off" style="width:100%" />
+            </div>
+            <div id="addError" class="error-msg"></div>
+
+            <button class="btn-add" id="addBtn">+ Add Destination</button>
+            <button class="btn-secondary" id="cancelEditBtn" type="button">Cancel Edit</button>
+          </div>
+
+          <p class="note">Destinations apply on the next stream start. One failure won't affect others.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Migration toast (shown once after upgrade from Electron app) -->
+    <div id="migrationToast" style="
+      display: none;
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--brown);
+      border: 2px solid var(--success);
+      border-radius: 3px;
+      box-shadow: 4px 4px 0 rgba(0,0,0,0.35);
+      padding: 10px 18px;
+      z-index: 9000;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--cream);
+      white-space: nowrap;
+      pointer-events: none;
+      animation: toastIn 0.25s cubic-bezier(0.16,1,0.3,1);
+    ">
+      ✓ &nbsp;Settings carried over from previous version
+    </div>
+    <style>
+      @keyframes toastIn {
+        from { opacity: 0; transform: translateX(-50%) translateY(10px); }
+        to   { opacity: 1; transform: translateX(-50%) translateY(0); }
+      }
+    </style>
+
+    </div><!-- end #appContent -->
+
+    <!-- Theme schema. Loaded
+         in dependency order: validator -> presets data -> combined index. -->
+    <script src="theme-schema/validator.js"></script>
+    <script>
+      // presets.json must be a global before theme-schema/index.js runs.
+      // We synchronously fetch+inline via XHR (Tauri WebView supports this).
+      (function () {
+        try {
+          var xhr = new XMLHttpRequest();
+          xhr.open('GET', 'theme-schema/presets.json', false);
+          xhr.send(null);
+          window.AntiSnipeThemePresets = JSON.parse(xhr.responseText);
+        } catch (e) {
+          console.error('[theme] failed to load presets.json', e);
+          window.AntiSnipeThemePresets = { schemaVersion: 2, presets: [] };
+        }
+      })();
+    </script>
+    <script src="theme-schema/index.js"></script>
+    <script src="api.js"></script>
+    <script src="renderer.js"></script>
+  </body>
+</html>

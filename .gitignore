@@ -1,0 +1,27 @@
+# Rust build artifacts
+src-tauri/target/
+
+# Tauri-generated
+src-tauri/gen/
+
+# Platform files
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+.idea/
+*.swp
+
+# Build/install output
+*.exe
+*.msi
+*.dmg
+*.AppImage
+*.deb
+*.rpm
+*.snap
+
+# Debug dumps (runtime-generated in %APPDATA%, but just in case)
+debug_dump_*.txt
+*.log

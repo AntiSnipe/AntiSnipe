@@ -1,0 +1,146 @@
+/* ─── Mode: Brutalist ────────────────────────────────────────────────
+   Heavy 3px borders, big offset shadows, mono headers, raw color
+   blocks. Loud, confident, raw. Louder than retro.
+*/
+
+body[data-mode="brutal"] {
+  --shadow-sm:    3px 3px 0 var(--text);
+  --shadow:       6px 6px 0 var(--text);
+  --shadow-lg:    8px 8px 0 var(--text);
+  --shadow-card:  5px 5px 0 var(--text);
+  --shadow-btn:   4px 4px 0 var(--text);
+  --shadow-press: 1px 1px 0 var(--text);
+  --shadow-hover: 6px 6px 0 var(--text);
+  --border-w: 3px;
+  --border-style: solid;
+  --border-color: var(--text);
+  --card-padding: 16px;  /* tighter to fit thicker borders */
+  --hover-lift: -2px;
+  --press-drop: 2px;
+  --font-display: "Space Mono", "Courier New", Courier, monospace;
+}
+
+/* Title bar — thick accent block. */
+body[data-mode="brutal"] .title-bar {
+  border-bottom: 4px solid var(--accent);
+}
+
+/* Brutal mode wants square, hard buttons. Cream-on-text is already
+   high-contrast (set by inline rule); this just removes rounding. */
+body[data-mode="brutal"] .win-btn {
+  border-radius: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+}
+body[data-mode="brutal"] .win-btn:hover {
+  background: var(--accent);
+  color: var(--bg);
+  opacity: 1;
+}
+body[data-mode="brutal"] .win-btn.close:hover {
+  background: var(--danger);
+  color: var(--bg);
+}
+
+/* Headlines + status: all caps mono, hard edges. */
+body[data-mode="brutal"] h1,
+body[data-mode="brutal"] h2,
+body[data-mode="brutal"] .buffer-state,
+body[data-mode="brutal"] .armed-value {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+
+body[data-mode="brutal"] h1 {
+  font-size: 19px;
+}
+
+/* Buttons — chunky, square, hard. */
+body[data-mode="brutal"] .btn {
+  border-radius: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  padding: 10px 16px;
+  font-size: 11px;
+}
+body[data-mode="brutal"] .btn:hover:not(:disabled) {
+  transform: translate(-2px, -2px);
+  box-shadow: 6px 6px 0 var(--text);
+}
+body[data-mode="brutal"] .btn:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--text);
+}
+
+body[data-mode="brutal"] .btn.primary {
+  background: var(--accent);
+  color: var(--bg);
+}
+
+/* Cards — thick borders, hard offset. */
+body[data-mode="brutal"] .card {
+  border-radius: 0;
+}
+
+/* Status badge — square color block. */
+body[data-mode="brutal"] .status-badge {
+  border-radius: 0;
+  font-family: var(--font-display);
+  letter-spacing: 0.16em;
+  padding: 4px 10px;
+}
+
+/* Inputs — hard-edged, thick border. */
+body[data-mode="brutal"] input {
+  border: 3px solid var(--text);
+  border-radius: 0;
+  background: var(--bg);
+  font-family: var(--font-display);
+  letter-spacing: 0.04em;
+  padding: 8px 11px;
+}
+body[data-mode="brutal"] input:focus {
+  border-color: var(--accent);
+  background: var(--surface);
+  box-shadow: 4px 4px 0 var(--accent);
+}
+
+/* Modals — big hard shadow, no rounding. */
+body[data-mode="brutal"] .modal-content {
+  border: 3px solid var(--bg);
+  border-radius: 0;
+  box-shadow: 10px 10px 0 var(--accent);
+}
+
+/* Preset chips — square, blocky. */
+body[data-mode="brutal"] .preset-chip {
+  border-radius: 0;
+  border: 2px solid var(--text);
+  font-family: var(--font-display);
+  box-shadow: 2px 2px 0 var(--text);
+}
+body[data-mode="brutal"] .preset-chip:hover {
+  background: var(--accent);
+  color: var(--bg);
+  border-color: var(--text);
+  box-shadow: 4px 4px 0 var(--text);
+}
+
+/* Destinations — heavy, square. */
+body[data-mode="brutal"] .dest-row {
+  border-radius: 0;
+  border: 3px solid var(--text);
+  box-shadow: 5px 5px 0 var(--text);
+}
+
+/* Progress bar — hard, no transitions on color. */
+body[data-mode="brutal"] .progress-container {
+  border-radius: 0;
+  background: color-mix(in srgb, var(--text) 12%, transparent);
+}
+body[data-mode="brutal"] .progress-bar {
+  border-radius: 0;
+}

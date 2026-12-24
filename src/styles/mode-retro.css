@@ -1,0 +1,21 @@
+/* ─── Mode: Retro Parchment ──────────────────────────────────────────
+   Default visual mode. Already encoded by the :root defaults in
+   index.html — this file just makes the scoping explicit so the same
+   pattern matches the other modes. */
+
+body[data-mode="retro"] {
+  --shadow-sm:    2px 2px 0 var(--text);
+  --shadow:       4px 4px 0 var(--text);
+  --shadow-lg:    6px 6px 0 var(--text);
+  --shadow-card:  3px 3px 0 var(--text);
+  --shadow-btn:   2px 2px 0 var(--text);
+  --shadow-press: 1px 1px 0 var(--text);
+  --shadow-hover: 3px 3px 0 var(--text);
+  --border-w: 2px;
+  --border-style: solid;
+  --border-color: var(--text);
+  --card-padding: 18px;
+  --hover-lift: -1px;
+  --press-drop: 1px;
+  --font-display: var(--font);
+}
